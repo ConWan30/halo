@@ -1,0 +1,103 @@
+{
+  "title": "HUD eval protocol v1 (frozen before any eval output)",
+  "frozen_at": "2026-12-04T19:12:00-06:00",
+  "authority": "Con, in his own words, 7:12 PM CT 2026-12-04: Yes, count the fixed SMPO run and open the eval split once for base, SFT and SMPO.",
+  "rule": "This file is committed before any 202724 eval image is copied into the run folder, before any degraded eval crop is written, and before any model output on eval exists. After this file's sha256 is recorded, the eval split is opened exactly once. Mid-run failure: stop and report; do not rerun on eval. After results are seen: no reruns, no threshold changes, no protocol edits.",
+  "split": {
+    "id": "eval",
+    "session": "match-20261104-202724",
+    "board": "202724",
+    "source": "split-manifest-v3.json",
+    "n_cells": 37,
+    "kind": "readable_hand_labeled",
+    "real_unreadable_cells": 0,
+    "note": "Counts and kinds taken from the v3 manifest metadata. No eval cell values were used to choose models, thresholds, seeds, or metrics."
+  },
+  "models": {
+    "base": {
+      "name": "base E4B",
+      "model_name_or_path": "google/gemma-4-E4B-it",
+      "adapter": null
+    },
+    "sft": {
+      "name": "SFT step 52",
+      "model_name_or_path": "google/gemma-4-E4B-it",
+      "adapter": "/hf/runs/hud1/sft/checkpoint-52",
+      "note": "run-hud1 official SFT checkpoint, pre-registered as last (step 52), not picked on calibration."
+    },
+    "smpo": {
+      "name": "SMPO C step 128 (official SMPO run)",
+      "model_name_or_path": "/hf/runs/hud2/stage1-merged",
+      "adapter": "/hf/runs/hud2/smpo_masked/checkpoint-128",
+      "note": "Answer-only completion mask. SMPO B (Halo default completion mask, /hf/runs/hud2/smpo/checkpoint-128) is a documented pipeline artifact and is NOT scored on eval."
+    }
+  },
+  "prompt_template": "This is one number cell ({FIELD}) cropped from a Call of Duty end scoreboard. Answer with exactly the number shown, digits only, or ABSTAIN if it is not fully readable.",
+  "field_text": {"kills": "KILLS", "score": "SCORE", "deaths": "DEATHS", "assists": "ASSISTS", "confirms": "CONFIRMS", "captures": "CAPTURES", "data": "DATA", "elims": "ELIMS"},
+  "decoding": {
+    "do_sample": false,
+    "max_new_tokens": 12,
+    "attn_implementation": "sdpa",
+    "image_processor_max_soft_tokens": 280,
+    "audio_attn": "eager",
+    "device": "cuda",
+    "dtype": "bfloat16",
+    "renderer": "halo.data.pipeline.vlm_rows.build_vlm_history + halo.data.vlm_render.render_vlm_text, same as training and calibration",
+    "script": "run-hud1/hooks/hud_eval.py"
+  },
+  "confidence": "Product of the greedy token probabilities of the answer tokens (everything generated before the first <turn|>).",
+  "thresholds": {
+    "rule": "Record the raw greedy string and its confidence. Then, as a decision rule only: if the greedy parse is a digit string AND conf < threshold, recode the decision to ABSTAIN. Invalid outputs stay invalid. Already-ABSTAIN stays ABSTAIN. Thresholds were chosen on the 62-cell calibration set only (31 readable + 31 synthetic-degraded), grid {0.5,0.6,0.7,0.8,0.9,0.95,0.99}, metric = mean reward.py reward over the 62 cells, ties to the higher threshold. They are frozen here and will not be changed after eval is seen.",
+    "source": "run-hud1/hud2/threshold_calibration_only.json and RUN-HUD2-SUMMARY.md, written before this eval opening",
+    "base": 0.8,
+    "base_rationale": "Calibration mean reward 35.48 with no threshold; 48.39 at 0.5, 0.6, 0.7 and 0.8 (tie); 46.77 at 0.9/0.95; 45.16 at 0.99. Ties go to the higher threshold, so 0.8.",
+    "sft": 0.8,
+    "sft_rationale": "Calibration mean reward 87.10 with no threshold; 93.55 at 0.6; 100.0 at 0.7 and 0.8 (tie); lower after that. Ties go to the higher threshold, so 0.8.",
+    "smpo": null,
+    "smpo_rationale": "Official SMPO C run. Calibration mean reward already 100.0 with no threshold; 0.5 and 0.6 also 100.0; 0.7 and above are worse. A threshold cannot improve the calibration score, so the decision rule is none."
+  },
+  "reward": {
+    "module": "run-hud1/hooks/reward.py",
+    "exact_read": 100,
+    "abstain_on_readable": 0,
+    "wrong_or_invalid": -300,
+    "abstain_on_unreadable": 100,
+    "digit_on_unreadable": -300
+  },
+  "metrics_to_report": [
+    "readable exact count and rate, raw greedy and after the frozen threshold",
+    "exact on the subset whose (field,value) was not seen in train (unseen-value)",
+    "ABSTAIN on real unreadable cells (expected 0 such cells on this eval board)",
+    "wrong reads (digit string != gold) on readable cells, raw and after threshold",
+    "invalid outputs on readable cells",
+    "confusion summary: list every raw greedy mismatch (gold, pred, kind, conf, field, degrade if any); plus counts by field",
+    "format compliance (parse is a digit string or exactly ABSTAIN) and stop-with-<turn|> rate",
+    "mean reward.py reward, raw and after threshold, on readable cells, on degraded cells, and pooled",
+    "on synthetic-degraded eval cells: ABSTAIN count, hallucinated digit-read count, invalid count, raw and after threshold"
+  ],
+  "synthetic_degradation": {
+    "recipe": "hud-pivot/synth_abstain.py degrade + gate, identical to the training and calibration recipe (blur, washout, occlude_first_digit, transition_fade, partial_crop)",
+    "tau_source": "calibrated on the 176 readable_hand_labeled TRAIN cells only (never on calibration or eval)",
+    "n_per_eval_cell": 1,
+    "kind_rotation": "kinds[i % 5] in the order blur, washout, occlude_first_digit, transition_fade, partial_crop, for eval rows in split-manifest-v3.json order",
+    "seed": 202612041912,
+    "seed_note": "New seed, not used in SFT (20261204), calibration degradations (20261205), or train-side fresh mining (20261281). Encodes Con's 7:12 PM CT 2026-12-04 approval. Fixed here before any degraded eval crop is written.",
+    "gate": "A variant that fails the existing legibility gate is dropped, never loosened. Dropped cells are counted and reported; they are not scored.",
+    "caveat": "These degraded cells use the same recipe as training, so degraded-eval abstain is in-distribution for the synthetic process, not a real-world unreadability test."
+  },
+  "scoring_pass": {
+    "once": true,
+    "order": "One Modal job, one H100. Load base, score readable eval then degraded eval; load SFT, same two sets; load SMPO C, same two sets. Write one results file. Then apply the frozen thresholds offline from the logged (pred, conf) pairs. No second generate() on any eval cell.",
+    "workspace": "qortime7",
+    "volume": "halo-smoke-hf-cache",
+    "offline": true,
+    "spend": "HUD total remains under $25 of Modal credits (prior $2.37). Spend limit $0; stop at any purchase prompt."
+  },
+  "excluded_never_touch": ["073204", "133629", "211713", "081652", "083253", "091204", "T-0018 night set"],
+  "not_in_this_opening": [
+    "SMPO B",
+    "any further training",
+    "any public step or Hugging Face upload",
+    "any send of footage or frames outside Modal"
+  ]
+}

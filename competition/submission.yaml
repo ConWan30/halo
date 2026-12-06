@@ -23,23 +23,23 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
+track: "ft-gemma"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks: ["modal"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Fail-closed Call of Duty scoreboard number-cell reader with Gemma 4 E4B (SFT + SMPO)"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Post-trains google/gemma-4-E4B-it (Apache-2.0) with Halo 1.3.0 on 1x H100 on Modal using image SFT (step 52) followed by official SMPO run C (step 128, answer-only loss mask matching the SFT stage; run B was a template-token-margin pipeline artifact and C changed only the mask) to read scrubbed Call of Duty end-of-match scoreboard number cells as an exact digit string or ABSTAIN. On the closed one-time eval (EVAL-SUMMARY.md), all three models read every real eval cell exactly (37/37, including 13/13 unseen values), and on synthetic degradations (n=37, seed 202612041912) raw wrong guesses fell from base 14 to SFT 4 to SMPO C 2 (frozen cutoffs: SFT+0.8 pooled mean reward 98.6 vs SMPO C 89.2, no cutoff added after eval). On a separate closed hard/impossible opening (EVAL-HARD-SUMMARY.md, n=58: 21 readable, 37 can't-read), no model put a digit on any of the 37 can't-read cells (base had 1 invalid on H26); on the 21 readable cells wrong digits were base 4, SFT 1, SMPO C 0 (SMPO C abstained on 4); pooled utility was SMPO C 54, SFT+0.8 51, SFT raw 45, base+0.8 13, base raw 3 (3-point SMPO C vs SFT+0.8 gap is within noise)."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
 # and the submitted commit is your submission.
-base_commit: ""
+base_commit: "70cd62be9e925056afac9b8fa005bb72573079f8"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
@@ -54,10 +54,10 @@ base_commit: ""
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: ""       # ONE command that reproduces your result. Still empty: no single command yet that reruns on the public Halo image.
+  config: "hud-reader/configs/smpo-hud.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: "H100"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -68,18 +68,28 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "pooled mean reward on one-time eval, raw greedy with no cutoff for both baseline (base E4B) and value (SMPO C, official); n=37 readable + n=37 synthetic degraded"        # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: "points"
+  baseline: 24.3    # headline number WITHOUT your change (base commit, or the base model)
+  value: 89.2       # the same WITH it
+  repeats: 1     # how many times you measured each side. At least 3. Honest value: one closed eval seed, not 3.
+  seed: 202612041912
+  conditions: "1x H100 on Modal (eval pass 170.4 s, EVAL-SUMMARY.md, eval-protocol-v1.json sha256 37fa3aca624609e07bf77adce03b79b1d131d9e6fa062fcc3ead53881fb641fb; separate hard-cell pass 112.7 s, EVAL-HARD-SUMMARY.md, hard-protocol-v1.json sha256 8cd596c2d2a8dc88b5f98e57d6b4f5103a0ede2fc0634a905fab728738042873); google/gemma-4-E4B-it (Apache-2.0); Halo 1.3.0 image SFT (step 52) then official SMPO run C (step 128, answer-only loss mask, no ref model, chosen_sft_ratio 0.75, max_prompt_length 384). Frozen calibration-only thresholds: base 0.8, SFT 0.8, SMPO C none. Real-unreadable ABSTAIN on the one-time eval board is UNMEASURED (0 real unreadable cells); separate hard/impossible opening measured 37 can't-read cells (0 hallucinated digits on all three models). ECE is UNMEASURED."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "eval readable exact raw (n=37, EVAL-SUMMARY.md)", baseline: 37, value: 37}
+    - {label: "eval readable exact frozen-thr (n=37; base 0.8, SMPO C none; SFT+0.8=36)", baseline: 36, value: 37}
+    - {label: "eval unseen-value exact raw (n=13, EVAL-SUMMARY.md)", baseline: 13, value: 13}
+    - {label: "eval degraded ABSTAIN raw (n=37; SFT=33)", baseline: 23, value: 35}
+    - {label: "eval degraded ABSTAIN frozen-thr (n=37; SFT+0.8=37)", baseline: 24, value: 35}
+    - {label: "eval hallucinated wrong guesses raw (n=37; lower is better; SFT=4)", baseline: 14, value: 2}
+    - {label: "eval hallucinated wrong guesses frozen-thr (n=37; lower is better; SFT+0.8=0)", baseline: 13, value: 2}
+    - {label: "eval pooled mean reward frozen-thr (SFT+0.8=98.6 best, SMPO C none=89.2)", baseline: 28.4, value: 89.2}
+    - {label: "hard-cell pooled utility raw (n=58; SFT=45, EVAL-HARD-SUMMARY.md)", baseline: 3, value: 54}
+    - {label: "hard-cell pooled utility frozen-thr (n=58; base+0.8=13, SFT+0.8=51, SMPO C none=54; SMPO C at 0.8=49 info-only)", baseline: 13, value: 54}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,15 +112,15 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/ConWan30/halo-hud-digit-reader-gemma4-e4b-lora"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
+  recipe: "hud-reader/configs/smpo-hud.yaml"            # path of the Halo config you trained with
+  command: ""           # the training command you ran. Its seed goes in result.seed. Still empty: training was launched via Modal scripts, not a single Halo-image command.
+  dataset: ""           # where your FULL training dataset is, on HuggingFace. Pending: dataset upload not approved.
+  dataset_code: "hud-reader/"      # path of the code that generated it
   generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds. Still empty: closed eval apps refuse a rerun and no Halo-image eval command is written yet.
+  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value. Pending: eval crops are not published.
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -120,7 +130,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
+  used: "Modal (1x H100 for Halo 1.3.0 Gemma 4 E4B image SFT, SMPO, one-time eval, and hard-cell opening; HUD total about $2.89 of $25 Modal credit cap, ESTIMATED from Modal billing; EVAL-HARD-SUMMARY.md)"          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -149,7 +159,9 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on:
+  - "https://github.com/whitecircle/halo"
+  - "https://huggingface.co/google/gemma-4-E4B-it"       # anyone else's published work you reused. You only get credit for what you add on top.
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
@@ -157,9 +169,10 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # a "Platforms used" section.
 artifacts: []       # paths with logs, traces or profiles
 agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+notes: "License: separable code, configs and recipes in hud-reader/ are Apache-2.0 (decided 2026-12-05); this commit does not change files under halo/. Official method is image SFT (step 52) then SMPO run C (step 128, answer-only loss mask); SMPO run B is disclosed as a pipeline artifact (template-token margin, rewards/accuracies 0.0 for all 128 steps; RUN-HUD2-SUMMARY.md). On eval, SFT+0.8 had the best pooled reward (98.6) vs SMPO C (89.2, no frozen cutoff); on the separate hard-cell opening (EVAL-HARD-SUMMARY.md), SMPO C had pooled utility 54 vs SFT+0.8 51 (3-point gap within noise; SMPO C at 0.8=49 is info-only). No cutoff was added after seeing eval or hard cells. result.repeats is 1 (one closed eval seed), not the requested 3. run.command, finetune.command and finetune.eval_command are still empty pending a single public-Halo-image command. finetune.dataset, finetune.eval_data, finetune.post and writeup are pending (no dataset upload, no Space, no X post). final_review stays false until the public-fork submit."
+limitations: "One-time eval degradations are synthetic in-distribution (one seed 202612041912, n=37, 2-cell gap within noise) with 0 real unreadable cells (real-unreadable ABSTAIN UNMEASURED on that board). Separate hard-cell opening (n=58: 21 readable, 37 can't-read) relies on one reader's judgement and the 3-point SMPO C vs SFT+0.8 gap is within noise. ECE is UNMEASURED. Task-level scoreboard number-cell reader only; does not claim who held the controller."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra:
+  model: "google/gemma-4-E4B-it"           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}

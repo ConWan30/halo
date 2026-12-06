@@ -1,0 +1,20 @@
+# ALTERNATIVE ONLY, NOT THE DEFAULT, NOT VALIDATED. Halo 1.3.0 offline GRPO is text-only: scripts/training/grpo/offline.py:105
+# raises on any image column. It could only train a TEXT rendering of the crop (ASCII grid in the prompt), which is a different
+# model from a vision reader. Rewards are pre-scored floats from reward.py (+100/0/-300), 4-16 completions per prompt.
+# No 1-GPU Gemma-4 offline-GRPO example exists in halo-src (only 26B-A4B EP=8); the only offline-GRPO LoRA GPU test is min_world_size=2
+# (tests/gpu/trainers/lora/test_lora_offline_grpo.py:102). So single-H100 E4B offline GRPO is UNVERIFIED.
+model_name_or_path: google/gemma-4-E4B-it
+attn_implementation: sdpa
+use_peft: true
+dataset:
+- /tmp/hud_offline_grpo.jsonl                    # {"prompt":[...], "completions":[[...],...], "rewards":[...]}
+advantage_method: quantile_norm
+loss_type: dapo
+kl_beta: 0.0
+initial_min_log_prob: -0.5
+max_prompt_length: 1536                          # 56x18 grid as text is ~1,100 tokens (ESTIMATED)
+max_completion_length: 16
+learning_rate: 5.0e-6
+num_train_epochs: 1
+report_to: none
+output_dir: /hf/runs/hud1/offline-grpo
