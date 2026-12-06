@@ -47,7 +47,7 @@ We pivoted to a task where visual ground truth is stable, legible, and checkable
 
 ### 6a. One-Time Eval (`EVAL-SUMMARY.md`, closed)
 
-Frozen protocol `eval-protocol-v1.json` (sha256 `37fa3aca624609e07bf77adce03b79b1d131d9e6fa062fcc3ead53881fb641fb`), 1x H100 on Modal, `170.4 s`, seed `202612041912`, `n=37` readable + `n=37` synthetic degraded (`74/74` format compliance, `0` invalid). Raw greedy, then after frozen calibration-only cutoffs (base `0.8`, SFT `0.8`, SMPO C `none`):
+Frozen protocol `eval-protocol-v1.json` (sha256 `37fa3aca624609e07bf77adce03b79b1d131d9e6fa062fcc3ead53881fb641fb`), 1x H100 on Modal, `170.4 s`, degradation seeds `202612041912`, `202612061229`, `202612061230` (three passes; identical result on all three; only `15` of `37` degraded cells carry seed-dependent noise), `n=37` readable + `n=37` synthetic degraded (`74/74` format compliance, `0` invalid). Raw greedy, then after frozen calibration-only cutoffs (base `0.8`, SFT `0.8`, SMPO C `none`):
 
 | Model | Readable exact (raw / thr) | Unseen-value exact (raw) | Degraded `ABSTAIN` (raw / thr) | Hallucinated wrong guesses (raw / thr) | Pooled mean reward (raw / thr) | Real-unreadable `ABSTAIN` (this board) | ECE |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Final training and evaluation commands, Hugging Face checkpoint URL, and dataset
 
 ## 10. Limits and Next Steps
 
-- **One-time eval:** Degraded eval crops use the same synthetic recipe as training, one seed (`202612041912`), `n=37`, so a 2-cell gap (`4` vs `2`) is within noise (`EVAL-SUMMARY.md`); real-unreadable `ABSTAIN` on that board is `UNMEASURED` (`0` real unreadable cells).
+- **One-time eval:** Degraded eval crops use the same synthetic recipe as training, three degradation seeds (`202612041912`, `202612061229`, `202612061230`; identical result on all three, but only `15` of the `37` degraded cells carry seed-dependent noise), `n=37`, so a 2-cell gap (`4` vs `2`) is within noise (`EVAL-SUMMARY.md`); real-unreadable `ABSTAIN` on that board is `UNMEASURED` (`0` real unreadable cells).
 - **Hard-cell opening:** Truth is one reader's judgement (no second adjudication), and the 3-point SMPO C vs SFT+0.8 gap (`54` vs `51`) is within noise (`EVAL-HARD-SUMMARY.md`).
 - **ECE & scope:** ECE is `UNMEASURED`. Scope is limited strictly to end-of-match scoreboard digits (no ammo counters, no `VICTORY`/`DEFEAT` banners). Task-level scoreboard number-cell reader only; does not claim who held the controller.
 - **Next steps:** Only after Con's explicit approval, publish the Hugging Face Space, model/dataset cards, and public fork before Dec 10, 2026, 4:59 PM CT.
