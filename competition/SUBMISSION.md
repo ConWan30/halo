@@ -29,7 +29,7 @@ We post-train `google/gemma-4-E4B-it` (Apache-2.0) with Halo 1.3.0 on 1x H100 on
 # run.command is empty. No single command yet that reruns this result on the public Halo image.
 ```
 
-1x H100 (`run.gpus: 1`, `run.hardware: H100`). `run.minutes` is not measured. Recipe: `hud-reader/configs/smpo-hud.yaml`. Checkpoint: https://huggingface.co/ConWan30/halo-hud-digit-reader-gemma4-e4b-lora. Dataset, eval data, writeup and X post are still empty in the manifest.
+1x H100 (`run.gpus: 1`, `run.hardware: H100`). `run.minutes` is not measured. Recipe: `hud-reader/configs/smpo-hud.yaml`. Checkpoint: https://huggingface.co/ConWan30/halo-hud-digit-reader-gemma4-e4b-lora. Writeup (Hugging Face Space): https://huggingface.co/spaces/ConWan30/halo-hud-reader. Dataset, eval data and X post are still empty in the manifest.
 
 ## What it builds on
 

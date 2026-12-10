@@ -131,7 +131,7 @@ finetune:
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
   used: "Modal (1x H100 for Halo 1.3.0 Gemma 4 E4B image SFT, SMPO, one-time eval, and hard-cell opening; HUD total about $2.89 of $25 Modal credit cap, ESTIMATED from Modal billing; EVAL-HARD-SUMMARY.md)"          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  url: "https://huggingface.co/spaces/ConWan30/halo-hud-reader"           # where to look at what you built, for example a demo
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -162,14 +162,14 @@ trajectories: []
 builds_on:
   - "https://github.com/whitecircle/halo"
   - "https://huggingface.co/google/gemma-4-E4B-it"       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/ConWan30/halo-hud-reader"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: []       # paths with logs, traces or profiles
 agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "License: separable code, configs and recipes in hud-reader/ are Apache-2.0 (decided 2026-12-05); this commit does not change files under halo/. Official method is image SFT (step 52) then SMPO run C (step 128, answer-only loss mask); SMPO run B is disclosed as a pipeline artifact (template-token margin, rewards/accuracies 0.0 for all 128 steps; RUN-HUD2-SUMMARY.md). On eval, SFT+0.8 had the best pooled reward (98.6) vs SMPO C (89.2, no frozen cutoff); on the separate hard-cell opening (EVAL-HARD-SUMMARY.md), SMPO C had pooled utility 54 vs SFT+0.8 51 (3-point gap within noise; SMPO C at 0.8=49 is info-only). No cutoff was added after seeing eval or hard cells. result.repeats is 3 (degradation seeds 202612041912, 202612061229, 202612061230; SMPO C 89.2 on each, base 24.3 on each; the two extra passes were run on 2026-12-06 under the same frozen protocol). run.command, finetune.command and finetune.eval_command are still empty pending a single public-Halo-image command. finetune.dataset, finetune.eval_data, finetune.post and writeup are pending (no dataset upload, no Space, no X post). final_review stays false until the public-fork submit."
+notes: "License: separable code, configs and recipes in hud-reader/ are Apache-2.0 (decided 2026-12-05); this commit does not change files under halo/. Official method is image SFT (step 52) then SMPO run C (step 128, answer-only loss mask); SMPO run B is disclosed as a pipeline artifact (template-token margin, rewards/accuracies 0.0 for all 128 steps; RUN-HUD2-SUMMARY.md). On eval, SFT+0.8 had the best pooled reward (98.6) vs SMPO C (89.2, no frozen cutoff); on the separate hard-cell opening (EVAL-HARD-SUMMARY.md), SMPO C had pooled utility 54 vs SFT+0.8 51 (3-point gap within noise; SMPO C at 0.8=49 is info-only). No cutoff was added after seeing eval or hard cells. result.repeats is 3 (degradation seeds 202612041912, 202612061229, 202612061230; SMPO C 89.2 on each, base 24.3 on each; the two extra passes were run on 2026-12-06 under the same frozen protocol). run.command, finetune.command and finetune.eval_command are still empty pending a single public-Halo-image command. finetune.dataset, finetune.eval_data and finetune.post are pending (no dataset upload and no X post yet). The writeup is the public static Hugging Face Space linked in writeup. final_review stays false until the public-fork submit."
 limitations: "One-time eval degradations are synthetic in-distribution (three degradation seeds 202612041912, 202612061229, 202612061230, n=37, 2-cell gap within noise; identical result on all three, and only 15 of the 37 degraded cells carry seed-dependent noise, so the repeats are not independent draws) with 0 real unreadable cells (real-unreadable ABSTAIN UNMEASURED on that board). Separate hard-cell opening (n=58: 21 readable, 37 can't-read) relies on one reader's judgement and the 3-point SMPO C vs SFT+0.8 gap is within noise. ECE is UNMEASURED. Task-level scoreboard number-cell reader only; does not claim who held the controller."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
