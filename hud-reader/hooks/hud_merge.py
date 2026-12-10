@@ -1,5 +1,5 @@
 import sys, os, torch
-sys.path.insert(0, "/hud-hooks"); import run1_hooks  # noqa
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import run1_hooks  # noqa
 from transformers import AutoModelForImageTextToText, AutoProcessor
 from peft import PeftModel
 base, adapter, out = sys.argv[1:4]

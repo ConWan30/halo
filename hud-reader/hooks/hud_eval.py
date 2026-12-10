@@ -1,6 +1,6 @@
 """Greedy read of HUD cells with a base or LoRA model. Exact-or-ABSTAIN format check via reward.parse. No sampling, no thresholds tuned."""
 import argparse, json, os, re, sys, collections
-sys.path.insert(0, "/hud-hooks")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run1_hooks  # noqa: F401,E402
 import torch  # noqa: E402
 import reward as R  # noqa: E402
