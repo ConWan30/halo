@@ -69,7 +69,7 @@ def load_models(which, base, base_rev, adapter_dir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", default="ConWan30/halo-hud-digit-cells"); ap.add_argument("--dataset-revision", default="2902649022878cdd06012acd9c91d87f31aac8d5")
+    ap.add_argument("--dataset", default="ConWan30/halo-hud-digit-cells"); ap.add_argument("--dataset-revision", default="e311cf260e53bff4366b358718c59699971845fc")
     ap.add_argument("--dataset-dir", default=None, help="use a local copy of the dataset instead of downloading")
     ap.add_argument("--base", default="google/gemma-4-E4B-it"); ap.add_argument("--base-revision", default="4ecc2ba63bcac23ba4a767fc87025b1450f84c9c")
     ap.add_argument("--adapters", default="ConWan30/halo-hud-digit-reader-gemma4-e4b-lora"); ap.add_argument("--adapters-revision", default="2b3be336708a90ad0a965771ec5fbaf59d79cb08")
